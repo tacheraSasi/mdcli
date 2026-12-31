@@ -10,6 +10,7 @@
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) + 4px);
+    --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
@@ -74,27 +75,176 @@
 }
 
 @layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
     * {
         @apply border-border;
         scrollbar-width: thin;
-        scrollbar-color: var(--color-muted-foreground) transparent;
+        scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
     }
 
     *::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
+        width: 10px;
+        height: 10px;
+    }
+
+    *::-webkit-scrollbar-track {
+        background: transparent;
     }
 
     *::-webkit-scrollbar-thumb {
-        background: var(--color-muted-foreground);
-        border-radius: 4px;
+        background: color-mix(in oklab, var(--muted-foreground) 30%, transparent);
+        background-clip: content-box;
+        border: 3px solid transparent;
+        border-radius: 999px;
     }
 
     *::-webkit-scrollbar-thumb:hover {
-        background: var(--color-foreground);
+        background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+        background-clip: content-box;
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background text-foreground antialiased;
+    }
+
+    ::selection {
+        background: color-mix(in oklab, var(--primary) 25%, transparent);
+    }
+
+    :where(a, button, input, summary):focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+}
+
+/* ── Sidebar ─────────────────────────────────────────────── */
+.sidebar {
+    transition:
+        width 240ms cubic-bezier(0.32, 0.72, 0, 1),
+        transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (max-width: 1023.98px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+
+    .sidebar[data-mobile-open="true"] {
+        transform: translateX(0);
+    }
+}
+
+@media (min-width: 1024px) {
+    .sidebar[data-collapsed="true"] {
+        width: 0;
+        min-width: 0;
+        overflow: hidden;
+        border-right-width: 0;
+    }
+}
+
+/* ── File tree ───────────────────────────────────────────── */
+.tree-summary {
+    list-style: none;
+}
+
+.tree-summary::-webkit-details-marker {
+    display: none;
+}
+
+.tree-chevron {
+    transition: transform 150ms ease;
+}
+
+details[open] > .tree-summary .tree-chevron {
+    transform: rotate(90deg);
+}
+
+/* ── Table of contents ───────────────────────────────────── */
+.toc-link {
+    display: block;
+    border-left: 2px solid transparent;
+    border-radius: 0 0.5rem 0.5rem 0;
+    padding: 0.375rem 0.625rem;
+    color: var(--muted-foreground);
+    line-height: 1.4;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        border-color 150ms ease;
+}
+
+.toc-link:hover {
+    background: color-mix(in oklab, var(--accent) 75%, transparent);
+    color: var(--foreground);
+}
+
+.toc-link.active {
+    border-left-color: var(--primary);
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+    color: var(--primary);
+    font-weight: 500;
+}
+
+/* ── Article content ─────────────────────────────────────── */
+.article-content {
+    overflow-wrap: break-word;
+}
+
+.article-content :is(h1, h2, h3, h4) {
+    scroll-margin-top: 5rem;
+}
+
+.article-content img {
+    max-width: 100%;
+    height: auto;
+}
+
+.article-content pre {
+    position: relative;
+}
+
+.article-content pre code.hljs {
+    background: transparent;
+    padding: 0;
+    font-size: 0.85rem;
+    line-height: 1.7;
+}
+
+/* ── Reading progress + back to top ──────────────────────── */
+#reading-progress {
+    transition: width 80ms linear;
+}
+
+.back-to-top {
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(0.5rem);
+    transition:
+        opacity 200ms ease,
+        transform 200ms ease,
+        background-color 200ms ease,
+        color 200ms ease;
+}
+
+.back-to-top.visible {
+    pointer-events: auto;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .sidebar,
+    .tree-chevron,
+    .back-to-top,
+    #reading-progress {
+        transition: none;
     }
 }
