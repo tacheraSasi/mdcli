@@ -3,6 +3,7 @@ package cmd
 import (
 	"embed"
 	"fmt"
+	"html"
 	"io/fs"
 	"net/http"
 	"os"
@@ -664,41 +665,50 @@ func buildDirectoryListing(dirPath string, cache map[string]*CachedFile) string 
 	})
 
 	var sb strings.Builder
-	sb.WriteString(`<div class="space-y-6">`)
+	sb.WriteString(`<div class="space-y-8">`)
 
 	// Breadcrumb navigation
 	if dirPath != "" {
-		sb.WriteString(`<nav class="flex items-center gap-1.5 text-sm text-muted-foreground mb-2">`)
-		sb.WriteString(`<a href="/" class="hover:text-foreground transition-colors font-medium">Home</a>`)
+		sb.WriteString(`<nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">`)
+		sb.WriteString(`<a href="/" class="rounded-md px-2 py-1 font-medium transition-colors hover:bg-accent hover:text-foreground">Home</a>`)
 		parts := strings.Split(dirPath, "/")
 		for i, part := range parts {
-			sb.WriteString(` <span class="text-muted-foreground/50">/</span> `)
+			sb.WriteString(`<span class="text-muted-foreground/40">/</span>`)
+			escapedPart := html.EscapeString(part)
 			if i < len(parts)-1 {
-				link := strings.Join(parts[:i+1], "/")
-				sb.WriteString(fmt.Sprintf(`<a href="/%s" class="hover:text-foreground transition-colors">%s</a>`, link, part))
+				link := html.EscapeString(strings.Join(parts[:i+1], "/"))
+				sb.WriteString(fmt.Sprintf(`<a href="/%s" class="rounded-md px-2 py-1 transition-colors hover:bg-accent hover:text-foreground">%s</a>`, link, escapedPart))
 			} else {
-				sb.WriteString(fmt.Sprintf(`<span class="text-foreground font-medium">%s</span>`, part))
+				sb.WriteString(fmt.Sprintf(`<span class="rounded-md px-2 py-1 font-medium text-foreground">%s</span>`, escapedPart))
 			}
 		}
 		sb.WriteString(`</nav>`)
 	}
 
-	sb.WriteString(`<div class="grid gap-2">`)
+	sb.WriteString(`<div>`)
+	sb.WriteString(`<div class="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary"><span class="h-1.5 w-1.5 rounded-full bg-primary"></span>Directory</div>`)
+	sb.WriteString(`<div class="grid gap-2.5 sm:grid-cols-2">`)
+
+	fileIcon := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>`
+	folderIcon := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`
+	arrowIcon := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`
 
 	for _, e := range entries {
-		icon := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted-foreground shrink-0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>`
+		icon := fileIcon
+		subtitle := "Markdown file"
 		href := "/" + e.path
 		if e.isDir {
-			icon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted-foreground shrink-0"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`
+			icon = folderIcon
+			subtitle = "Folder"
 			href += "/"
 		}
 
 		sb.WriteString(fmt.Sprintf(
-			`<a href="%s" class="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent hover:text-accent-foreground transition-colors group">%s<span class="font-medium">%s</span></a>`,
-			href, icon, e.name))
+			`<a href="%s" class="group flex items-center gap-3 rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:bg-card hover:shadow-md"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">%s</span><span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium text-foreground">%s</span><span class="mt-0.5 block text-[11px] text-muted-foreground">%s</span></span>%s</a>`,
+			html.EscapeString(href), icon, html.EscapeString(e.name), subtitle, arrowIcon))
 	}
 
-	sb.WriteString(`</div></div>`)
+	sb.WriteString(`</div></div></div>`)
 	return sb.String()
 }
 
